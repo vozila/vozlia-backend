@@ -192,23 +192,19 @@ async def admin_logout():
 
 @router.get("/gmail/connect")
 async def admin_gmail_connect(request: Request):
-    admin_email = require_admin(request)
-
-    if not _gmail_oauth_ok():
-        return HTMLResponse("<h3>Gmail OAuth not configured</h3>", status_code=500)
-
-    params = {
-        "client_id": _env("GMAIL_OAUTH_CLIENT_ID"),
-        "redirect_uri": _env("GMAIL_OAUTH_REDIRECT_URI"),
-        "response_type": "code",
-        "scope": _gmail_scope(),
-        "access_type": "offline",
-        "prompt": "consent",
-        "include_granted_scopes": "true",
-        "state": GMAIL_CONNECT_STATE,
-    }
-    url = f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
-    return RedirectResponse(url)
+    # RETIRED 2026-07-31: the assistant now receives email by FORWARDING to the
+    # Vozlia mailbox, so we no longer request the restricted `gmail.readonly`
+    # OAuth scope. Keeping the Gmail scope off the Google consent screen lets the
+    # calendar OAuth app verify in the light "sensitive" tier (no CASA). This
+    # route is a tombstone so old links get a clear message instead of starting
+    # an OAuth grant for a scope we no longer declare.
+    require_admin(request)
+    return HTMLResponse(
+        "<h3>Gmail connect has been retired</h3>"
+        "<p>Your assistant now receives email by forwarding to your Vozlia "
+        "mailbox — no Google sign-in needed.</p>",
+        status_code=410,
+    )
 
 
 @router.get("/gmail/callback")
@@ -218,10 +214,13 @@ async def admin_gmail_callback(
     state: str | None = None,
     db: Session = Depends(get_db),
 ):
-    admin_email = require_admin(request)
-
-    if not _gmail_oauth_ok():
-        return HTMLResponse("<h3>Gmail OAuth not configured</h3>", status_code=500)
+    # RETIRED 2026-07-31 (see /gmail/connect): Gmail OAuth is no longer used;
+    # email arrives via forwarding to the Vozlia mailbox. Return a tombstone
+    # rather than exchange the code for a gmail.readonly token.
+    require_admin(request)
+    return HTMLResponse(
+        "<h3>Gmail connect has been retired</h3>", status_code=410
+    )
 
     if state != GMAIL_CONNECT_STATE:
         return HTMLResponse("<h3>Invalid state</h3>", status_code=400)
